@@ -5,3 +5,4 @@ scikit-learn==1.7.2
 matplotlib==3.10.8
 seaborn==0.13.2
 torchvision
+tonic
