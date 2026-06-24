@@ -1,65 +1,103 @@
-# CIFAR-10 Spiking Neural Network (CSNN) Pipeline
+# CIFAR-10 분류 파이프라인
 
-This document outlines the architecture, training process, and hyperparameter configuration for the CIFAR-10 image classification model using `snnTorch`.
+## 개요
 
-## Overview
-The goal of this pipeline is to effectively classify the CIFAR-10 dataset (32x32 RGB images, 10 classes) using a Convolutional Spiking Neural Network (CSNN). Spiking Neural Networks mimic biological neurons by communicating via discrete spikes over time, which requires specialized architectures and training methodologies (like Backpropagation Through Time).
+CIFAR-10 (32×32 RGB 이미지, 10 클래스)을 **Spiking Convolutional Neural Network(CSNN)**으로 분류하는 파이프라인.
 
-## 1. Model Architecture
+정적 이미지 입력을 여러 timestep에 걸쳐 반복 주입하고,
+각 timestep의 출력 스파이크를 합산하여 클래스를 결정합니다.
 
-The SNN model (`CIFAR10SpikingNet`) is designed as a deep VGG-style Convolutional Network. Key features include the use of Leaky Integrate-and-Fire (LIF) neurons and 2D Batch Normalization to stabilize membrane potentials and ensure consistent spiking activity across layers.
+---
 
-**Architecture Flow:**
-1. **Block 1**: `Conv2d(3 -> 64)` -> `BatchNorm2d` -> `MaxPool2d(2)` -> `snn.Leaky`
-2. **Block 2**: `Conv2d(64 -> 128)` -> `BatchNorm2d` -> `MaxPool2d(2)` -> `snn.Leaky`
-3. **Block 3**: `Conv2d(128 -> 256)` -> `BatchNorm2d` -> `MaxPool2d(2)` -> `snn.Leaky`
-4. **FC Block 1**: `Flatten` -> `Linear(256 * 4 * 4 -> 1024)` -> `snn.Leaky`
-5. **FC Block 2**: `Linear(1024 -> 10)` -> `snn.Leaky(output=True)`
+## 데이터셋
 
-### LIF Neuron Settings
-- **Surrogate Gradient**: `surrogate.fast_sigmoid()` is used to approximate the derivative of the step function (spike emission), enabling standard backpropagation.
-- **Beta (Decay Rate)**: `0.9`
+| 항목 | 내용 |
+|------|------|
+| 데이터셋 | CIFAR-10 (torchvision 자동 다운로드) |
+| 입력 크기 | 32×32 (RGB 3채널) |
+| 클래스 | 10 (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck) |
+| 학습 | 50,000장 |
+| 테스트 | 10,000장 |
 
-## 2. Dataset & Augmentation
+### 데이터 증강 (학습용)
 
-The `cifar10_dataset.py` handles data loading and augmentation using `torchvision`. 
+```
+RandomCrop(32, padding=4)
+RandomHorizontalFlip()
+ToTensor()
+Normalize(mean=(0.4914, 0.4822, 0.4465), std=(0.2023, 0.1994, 0.2010))
+```
 
-**Training Augmentations:**
-- `RandomCrop(32, padding=4)`
-- `RandomHorizontalFlip()`
-- `ToTensor()`
-- `Normalize(mean=(0.4914, 0.4822, 0.4465), std=(0.2023, 0.1994, 0.2010))`
+---
 
-**Test Transformations:**
-- `ToTensor()`
-- `Normalize`
+## 모델 구조
 
-## 3. Training Loop Configurations
+`CIFAR10SpikingNet` — VGG-style Spiking Convolutional Network
 
-Training is executed via `train_cifar10.py` and is heavily optimized for SNNs.
+```
+입력: [B, 3, 32, 32]  (매 timestep마다 동일한 이미지 입력)
 
-### Hyperparameters
-| Parameter | Value | Description |
-|-----------|-------|-------------|
-| `num_epochs` | 50 | Total passes over the dataset. |
-| `num_steps` | 25 | The number of time steps (T) simulated in the SNN for each input. |
-| `batch_size` | 128 | Number of samples per batch. |
-| `learning_rate` | 1e-3 | Initial learning rate. |
+  Conv2d(3→64, 3×3) + MaxPool(2) + LIF    → [B, 64, 16, 16]
+  Conv2d(64→128, 3×3) + MaxPool(2) + LIF  → [B, 128, 8, 8]
+  Conv2d(128→256, 3×3) + MaxPool(2) + LIF → [B, 256, 4, 4]
+  Flatten → Linear(4096→1024) + LIF
+  Linear(1024→10) + LIF (output=True)
 
-### Optimizer & Loss
-- **Optimizer**: `Adam`
-- **Scheduler**: `CosineAnnealingLR` (Decays the learning rate following a cosine curve over `num_epochs`).
-- **Loss Function**: `SF.ce_rate_loss()` (Cross Entropy Rate Loss). This computes the cross entropy loss based on the rate of spikes over time emitted by the final layer.
+출력: [T, B, 10]  (각 timestep의 스파이크 레코드)
+```
 
-## 4. How to Run
+### LIF 뉴런 설정
 
-1. **Activate Virtual Environment**
-   ```bash
-   source .venv/bin/activate
-   ```
-2. **Start Training**
-   ```bash
-   python train/train_cifar10.py
-   ```
+| 파라미터 | 값 |
+|----------|----|
+| `beta` | 0.9 |
+| `spike_grad` | `fast_sigmoid()` |
+| `output` | 마지막 레이어만 `True` |
 
-The script automatically detects the optimal hardware accelerator (CUDA, MPS for Mac, or CPU). It prints the training and test accuracy per epoch, logs the learning rate, and saves the best model weights to `model_weights/cifar10/best_cifar10_snn.pth`.
+---
+
+## 학습 설정
+
+| 파라미터 | 값 |
+|----------|----|
+| `batch_size` | 128 |
+| `num_epochs` | 50 |
+| `num_steps` | 25 |
+| `learning_rate` | 1e-3 |
+| `optimizer` | Adam |
+| `scheduler` | CosineAnnealingLR |
+| `loss` | `SF.ce_rate_loss()` |
+
+### Forward Pass 패턴
+
+정적 이미지는 매 timestep마다 동일한 값을 반복 입력합니다 (Constant Current 방식):
+
+```python
+for step in range(num_steps):
+    spk, mem = net(data, num_steps)   # 동일한 data를 T번 반복
+```
+
+---
+
+## 파일 구조
+
+```
+spike_nn/
+├── dataset/cifar10_dataset.py        # 데이터 로더 (torchvision 기반)
+├── model/cifar10_spiking_net.py      # CIFAR10SpikingNet 정의
+├── train/train_cifar10.py            # 학습 스크립트
+└── model_weights/cifar10/
+    └── best_cifar10_snn.pth          # 최고 성능 모델 저장
+```
+
+---
+
+## 실행 방법
+
+```bash
+cd spike_nn
+python train/train_cifar10.py
+```
+
+학습 중 에폭별 Train/Test Accuracy 및 Learning Rate가 출력되며,
+Test Accuracy 기준으로 최고 성능 모델이 자동 저장됩니다.
