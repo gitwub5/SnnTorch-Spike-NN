@@ -19,6 +19,10 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 import tonic
+# Figshare 다운로드 차단(AWS WAF) 우회를 위한 멍키패치.
+# 이미 압축 해제된 데이터 폴더가 존재하므로, 다운로드 시도를 생략하도록 설정합니다.
+tonic.datasets.DVSGesture.download = lambda self: None
+
 import tonic.transforms
 
 # Add project root to path
@@ -30,16 +34,16 @@ from config import DVS_GESTURE_DATA_DIR
 # DVSGesture 센서 원본 크기: 128×128
 SENSOR_SIZE_ORIGINAL = tonic.datasets.DVSGesture.sensor_size  # (128, 128, 2)
 
-# 다운샘플 후 크기: 32×32
-SPATIAL_FACTOR = 0.25
+# 다운샘플 후 크기: 64×64 (타임스텝은 npx와 동일하게 32)
+SPATIAL_FACTOR = 0.5
 SENSOR_SIZE_DOWNSAMPLED = (
-    int(SENSOR_SIZE_ORIGINAL[0] * SPATIAL_FACTOR),  # 32
-    int(SENSOR_SIZE_ORIGINAL[1] * SPATIAL_FACTOR),  # 32
+    int(SENSOR_SIZE_ORIGINAL[0] * SPATIAL_FACTOR),  # 64
+    int(SENSOR_SIZE_ORIGINAL[1] * SPATIAL_FACTOR),  # 64
     SENSOR_SIZE_ORIGINAL[2],                         # 2 (polarities)
 )
 
 # 시간 분할 bin 수 (timestep)
-N_TIME_BINS = 16
+N_TIME_BINS = 32
 
 # 제스처 클래스 이름
 CLASS_NAMES = [
@@ -88,19 +92,22 @@ def get_dvs_gesture_dataloaders(
     )
 
     # 이벤트 변환 파이프라인
-    # 1. Downsample: 이벤트 좌표를 spatial_factor 비율로 축소
-    # 2. ToFrame: 이벤트 스트림을 n_time_bins개의 프레임으로 변환
-    #    결과 shape: [n_time_bins, 2, H, W] (2 = ON/OFF polarity)
-    transform = tonic.transforms.Compose([
-        tonic.transforms.Downsample(
-            sensor_size=SENSOR_SIZE_ORIGINAL,
-            spatial_factor=spatial_factor,
-        ),
+    # spatial_factor가 1.0 미만인 경우에만 Downsample 적용 (npx와 정렬)
+    transform_list = []
+    if spatial_factor < 1.0:
+        transform_list.append(
+            tonic.transforms.Downsample(
+                sensor_size=SENSOR_SIZE_ORIGINAL,
+                spatial_factor=spatial_factor,
+            )
+        )
+    transform_list.append(
         tonic.transforms.ToFrame(
             sensor_size=sensor_size_ds,
             n_time_bins=n_time_bins,
-        ),
-    ])
+        )
+    )
+    transform = tonic.transforms.Compose(transform_list)
 
     # 원본 DVS Gesture 데이터셋 (tonic이 자동 다운로드)
     train_set_raw = tonic.datasets.DVSGesture(

@@ -4,5 +4,6 @@
 /data_raw
 /data
 __pycache__
-/analyze
 /model_weights
+CHANGELOG.md
+PROJECT_CONTEXT.md

@@ -92,22 +92,8 @@ spike_nn/
 ---
 
 ## 실행 방법
-
-### 1. 학습 실행 (5-Fold Cross Validation)
 ```bash
 python train/train_gtsrb.py
 ```
 - 실행 시 데이터셋이 `data/gtsrb/`에 자동 다운로드되며, 5개 Fold의 교차 검증 학습이 에포크마다 진행됩니다.
 - 학습 결과 최고 검증 성능 가중치는 `model_weights/gtsrb/`에 저장됩니다.
-
-### 2. 가중치 및 에러율 분석
-```bash
-python utils/gtsrb/analyze_gtsrb.py
-```
-- Fold 0 가중치(`best_gtsrb_snn_fold0.pth`)를 기반으로 각 Conv 및 FC 레이어 가중치의 수렴 형태(히스토그램)와 전체 테스트셋 오차행렬(`confusion_matrix.png`)을 `analyze/gtsrb/` 경로에 저장합니다.
-
-### 3. 무작위 클래스 다중 추론 시각화
-```bash
-python utils/gtsrb/infer_gtsrb.py
-```
-- 무작위로 선별된 6개의 서로 다른 교통 표지판 테스트 이미지를 SNN 모델에 주입하여, 출력 뉴런들의 타임스텝별 스파이크 발생 패턴(Raster Plot) 및 누적 발화 빈도 비교막대를 시각화한 결과(`inference_results.png`)를 저장합니다.

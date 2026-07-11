@@ -44,10 +44,9 @@ def train_single_fold(fold_idx: int, device: torch.device):
     # 2. SNN 모델 선언
     net = GTSRBSpikingNet(beta=BETA).to(device)
     
-    # 3. 옵티마이저, 스케줄러, 손실 함수 정의
+    # 3. 옵티마이저, 손실 함수 정의 (npx-xarvis 설정에 맞추어 스케줄러를 제외하고 MSE Count Loss 적용)
     optimizer = torch.optim.Adam(net.parameters(), lr=LEARNING_RATE, betas=(0.9, 0.999))
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=NUM_EPOCHS)
-    loss_fn = SF.ce_rate_loss()  # 정적 이미지 처리에 효과적인 Cross Entropy Rate Loss
+    loss_fn = SF.mse_count_loss(correct_rate=0.8, incorrect_rate=0.2)
     
     best_val_acc = 0.0
     best_model_path = GTSRB_MODEL_WEIGHTS_DIR / f"best_gtsrb_snn_fold{fold_idx}.pth"
@@ -103,9 +102,7 @@ def train_single_fold(fold_idx: int, device: torch.device):
         print(f"Epoch [{epoch+1:>2}/{NUM_EPOCHS}] | "
               f"Train Loss: {train_loss:.4f} | Train Acc: {train_acc:6.2f}% | "
               f"Val Loss: {val_loss:.4f} | Val Acc: {val_acc:6.2f}% | "
-              f"LR: {scheduler.get_last_lr()[0]:.2e}")
-              
-        scheduler.step()
+              f"LR: {LEARNING_RATE:.2e}")
         
         # 최고 검증 성능 가중치 저장
         if val_acc > best_val_acc:
