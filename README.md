@@ -65,7 +65,7 @@ snn-torch-lab/
 │
 ├── data/                            # 데이터셋 저장 (자동 생성)
 ├── model_weights/                   # 학습된 모델 저장 (자동 생성)
-└── analyze/                         # 분석 결과 저장
+└── results/                         # 분석 결과 저장
 ```
 
 ---

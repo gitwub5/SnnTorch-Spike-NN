@@ -6,7 +6,7 @@ DVS Gesture SNN 추론 시각화 스크립트.
   2. 타임스텝별 출력 뉴런 스파이크 레코드 (raster plot)
   3. 최종 예측 결과 및 누적 스파이크 수 (True vs Predicted)
 
-결과물은 analyze/dvsgesture/ 에 저장됩니다.
+결과물은 results/dvsgesture/ 에 저장됩니다.
 
 사용법:
   cd spike_nn
@@ -24,7 +24,7 @@ import matplotlib.gridspec as gridspec
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_ANALYZE_DIR
+from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_RESULTS_DIR
 from dataset.dvs_gesture_dataset import (
     get_dvs_gesture_dataloaders,
     CLASS_NAMES,
@@ -155,7 +155,7 @@ def plot_inference_grid(samples, save_path):
 
 
 def main():
-    DVS_GESTURE_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    DVS_GESTURE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # MPS → CUDA → CPU 자동 탐색
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
@@ -218,8 +218,8 @@ def main():
         samples.append((frames, spk_rec, true_str, pred_str))
 
     # 플로팅 실행
-    plot_inference_grid(samples, DVS_GESTURE_ANALYZE_DIR / "inference_results.png")
-    print(f"\n모든 결과는 {DVS_GESTURE_ANALYZE_DIR} 에 정상 기록되었습니다.")
+    plot_inference_grid(samples, DVS_GESTURE_RESULTS_DIR / "inference_results.png")
+    print(f"\n모든 결과는 {DVS_GESTURE_RESULTS_DIR} 에 정상 기록되었습니다.")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ GTSRB SNN 추론 시각화 스크립트.
   2. 타임스텝별 출력 뉴런 스파이크 레코드 (raster plot)
   3. 최종 예측 결과 (True vs Predicted, 43개 클래스 스파이크 카운트)
 
-결과는 analyze/gtsrb/ 에 저장됩니다.
+결과는 results/gtsrb/ 에 저장됩니다.
 
 사용법:
   cd spike_nn
@@ -23,7 +23,7 @@ import matplotlib.gridspec as gridspec
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import GTSRB_MODEL_WEIGHTS_DIR, GTSRB_ANALYZE_DIR
+from config import GTSRB_MODEL_WEIGHTS_DIR, GTSRB_RESULTS_DIR
 from dataset.gtsrb_dataset import get_gtsrb_kfold_loaders
 from model.gtsrb_spiking_net import GTSRBSpikingNet
 
@@ -132,7 +132,7 @@ def plot_inference_grid(samples, save_path):
 
 
 def main():
-    GTSRB_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    GTSRB_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
               torch.device("cuda") if torch.cuda.is_available()           else
@@ -182,8 +182,8 @@ def main():
         spk_rec = spk_rec_batch[:, i, :]    # [T, 43]
         samples.append((img, spk_rec, true_idx, pred_idx))
 
-    plot_inference_grid(samples, GTSRB_ANALYZE_DIR / "inference_results.png")
-    print(f"\n분석 결과 저장 위치: {GTSRB_ANALYZE_DIR}")
+    plot_inference_grid(samples, GTSRB_RESULTS_DIR / "inference_results.png")
+    print(f"\n분석 결과 저장 위치: {GTSRB_RESULTS_DIR}")
 
 
 if __name__ == "__main__":

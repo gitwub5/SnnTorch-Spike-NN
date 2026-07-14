@@ -14,7 +14,7 @@ current_dir = Path(__file__).resolve().parent
 project_root = current_dir.parent.parent
 sys.path.append(str(project_root))
 
-from config import DRIFT_GAS_MODEL_WEIGHTS_DIR, DRIFT_GAS_ANALYZE_DIR
+from config import DRIFT_GAS_MODEL_WEIGHTS_DIR, DRIFT_GAS_RESULTS_DIR
 from dataset.drift_gas_dataset import get_dataloaders
 from train.train_drift_gas_npx import GasSensorSNN_NPX, forward_pass
 
@@ -62,8 +62,8 @@ def visualize_drift_predictions_npx():
         accuracies.append(eval_acc * 100)
         print(f"Batch {eval_batch} Acc: {eval_acc*100:.2f}%")
         
-    DRIFT_GAS_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
-    save_path = DRIFT_GAS_ANALYZE_DIR / 'model_drift_accuracy_profile_npx.png'
+    DRIFT_GAS_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    save_path = DRIFT_GAS_RESULTS_DIR / 'model_drift_accuracy_profile_npx.png'
     
     plt.figure(figsize=(11, 6))
     

@@ -98,7 +98,7 @@ spike_nn/
 ├── utils/drift_gas_sensor/
 │   ├── visualize_drift_gas.py         # PCA 시각화
 │   └── visualize_drift_prediction.py  # Batch별 정확도 시각화
-├── analyze/drift_gas_sensor/          # 시각화 결과
+├── results/drift_gas_sensor/          # 시각화 결과
 └── model_weights/drift_gas_sensor/
     └── best_drift_gas_snn.pth
 ```
@@ -113,7 +113,7 @@ spike_nn/
 python utils/drift_gas_sensor/visualize_drift_gas.py
 ```
 
-`analyze/drift_gas_sensor/` 에 PCA 시각화 결과가 저장됩니다.
+`results/drift_gas_sensor/` 에 PCA 시각화 결과가 저장됩니다.
 
 ### 2. 학습
 

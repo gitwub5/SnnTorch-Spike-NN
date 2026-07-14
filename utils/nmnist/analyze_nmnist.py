@@ -6,7 +6,7 @@ N-MNIST SNN 학습 결과 분석 스크립트.
   2. 혼동 행렬 (Confusion Matrix)
   3. 레이어별 가중치 통계 요약 (mean, std, max)
 
-결과는 analyze/nmnist/ 에 저장됩니다.
+결과는 results/nmnist/ 에 저장됩니다.
 
 사용법:
   cd spike_nn
@@ -23,7 +23,7 @@ import matplotlib.gridspec as gridspec
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import NMNIST_MODEL_WEIGHTS_DIR, NMNIST_ANALYZE_DIR
+from config import NMNIST_MODEL_WEIGHTS_DIR, NMNIST_RESULTS_DIR
 from dataset.nmnist_dataset import get_nmnist_dataloaders, CLASS_NAMES, NUM_CLASSES, N_TIME_BINS, SENSOR_SIZE
 from model.nmnist_spiking_net import NMNISTSpikingNet
 
@@ -152,7 +152,7 @@ def plot_confusion_matrix(net, test_loader, device, save_path):
 
 # ── main ───────────────────────────────────────────────────────────────────────
 def main():
-    NMNIST_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    NMNIST_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
               torch.device("cuda") if torch.cuda.is_available()           else
@@ -164,10 +164,10 @@ def main():
 
     _, test_loader = get_nmnist_dataloaders(batch_size=128, num_workers=0)
 
-    plot_weight_histograms(net, NMNIST_ANALYZE_DIR / "weight_histograms.png")
-    plot_confusion_matrix(net, test_loader, device, NMNIST_ANALYZE_DIR / "confusion_matrix.png")
+    plot_weight_histograms(net, NMNIST_RESULTS_DIR / "weight_histograms.png")
+    plot_confusion_matrix(net, test_loader, device, NMNIST_RESULTS_DIR / "confusion_matrix.png")
 
-    print(f"\n분석 결과 저장 위치: {NMNIST_ANALYZE_DIR}")
+    print(f"\n분석 결과 저장 위치: {NMNIST_RESULTS_DIR}")
 
 
 if __name__ == "__main__":

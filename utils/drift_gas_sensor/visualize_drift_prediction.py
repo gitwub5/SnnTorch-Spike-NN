@@ -15,7 +15,7 @@ current_dir = Path(__file__).resolve().parent
 project_root = current_dir.parent.parent
 sys.path.append(str(project_root))
 
-from config import DRIFT_GAS_MODEL_WEIGHTS_DIR, DRIFT_GAS_ANALYZE_DIR
+from config import DRIFT_GAS_MODEL_WEIGHTS_DIR, DRIFT_GAS_RESULTS_DIR
 from dataset.drift_gas_dataset import get_dataloaders
 
 class GasSensorSNN(nn.Module):
@@ -98,8 +98,8 @@ def visualize_drift_predictions():
         print(f"Batch {eval_batch} Acc: {eval_acc*100:.2f}%")
         
     # Plotting
-    DRIFT_GAS_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
-    save_path = DRIFT_GAS_ANALYZE_DIR / 'model_drift_accuracy_profile.png'
+    DRIFT_GAS_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    save_path = DRIFT_GAS_RESULTS_DIR / 'model_drift_accuracy_profile.png'
     
     plt.figure(figsize=(10, 6))
     

@@ -8,7 +8,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import CIFAR10_MODEL_WEIGHTS_DIR, CIFAR10_ANALYZE_DIR
+from config import CIFAR10_MODEL_WEIGHTS_DIR, CIFAR10_RESULTS_DIR
 from dataset.cifar10_dataset import get_cifar10_dataloaders
 from model.cifar10_spiking_net import CIFAR10SpikingNet
 
@@ -98,8 +98,8 @@ def plot_inference_results(model, test_loader, device, num_steps, save_path):
     print(f"Inference visualization saved to: {save_path}")
 
 def main():
-    # Ensure analysis directory exists
-    CIFAR10_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    # Ensure results directory exists
+    CIFAR10_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     
     # Select device
     device = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
@@ -118,11 +118,11 @@ def main():
     _, test_loader = get_cifar10_dataloaders(batch_size=128)
     
     # 1. Visualize Weights
-    weight_save_path = CIFAR10_ANALYZE_DIR / "conv1_weights.png"
+    weight_save_path = CIFAR10_RESULTS_DIR / "conv1_weights.png"
     plot_conv_weights(net, weight_save_path)
     
     # 2. Visualize Inference
-    inference_save_path = CIFAR10_ANALYZE_DIR / "inference_results.png"
+    inference_save_path = CIFAR10_RESULTS_DIR / "inference_results.png"
     plot_inference_results(net, test_loader, device, num_steps=25, save_path=inference_save_path)
 
 if __name__ == "__main__":

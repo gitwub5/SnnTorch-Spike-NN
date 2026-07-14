@@ -14,7 +14,7 @@ current_dir = Path(__file__).resolve().parent
 project_root = current_dir.parent.parent
 sys.path.append(str(project_root))
 
-from config import DRIFT_GAS_DATA_RAW_DIR, DRIFT_GAS_ANALYZE_DIR
+from config import DRIFT_GAS_DATA_RAW_DIR, DRIFT_GAS_RESULTS_DIR
 
 # --- Constants ---
 GAS_NAMES = {
@@ -319,29 +319,29 @@ def plot_feature_mean_drift(save_path):
 # Main
 # =============================================================================
 def main():
-    print(f"Output directory: {DRIFT_GAS_ANALYZE_DIR}")
-    DRIFT_GAS_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"Output directory: {DRIFT_GAS_RESULTS_DIR}")
+    DRIFT_GAS_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     np.random.seed(42)
 
     # 1) All-batch PCA grid
     plot_pca_all_batches_grid(
-        DRIFT_GAS_ANALYZE_DIR / 'all_batches_pca_grid.png'
+        DRIFT_GAS_RESULTS_DIR / 'all_batches_pca_grid.png'
     )
 
     # 2) PCA drift with gas colors + batch markers
     plot_pca_drift_by_gas_and_batch(
-        DRIFT_GAS_ANALYZE_DIR / 'pca_drift_gas_and_batch.png'
+        DRIFT_GAS_RESULTS_DIR / 'pca_drift_gas_and_batch.png'
     )
 
     # 3) Feature mean drift over time
     plot_feature_mean_drift(
-        DRIFT_GAS_ANALYZE_DIR / 'feature_mean_drift_timeseries.png'
+        DRIFT_GAS_RESULTS_DIR / 'feature_mean_drift_timeseries.png'
     )
 
     print("\n" + "=" * 60)
     print("✅ All visualizations complete!")
-    print(f"   Output: {DRIFT_GAS_ANALYZE_DIR}")
+    print(f"   Output: {DRIFT_GAS_RESULTS_DIR}")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ IBM DVS Gesture 데이터셋에 대해 Spiking ConvNet을 학습합니다.
 - 입력 크기: [T=32, B, 2, 64, 64] (다운샘플링 spatial_factor=0.5)
 - 출력: 11가지 손 제스처 분류
 - 학습 후 최고 성능 모델을 model_weights/dvsgesture/ 에 저장
-- 학습 완료 후 analyze/dvsgesture/ 에 요약 리포트 작성
+- 학습 완료 후 results/dvsgesture/ 에 요약 리포트 작성
 
 사용법:
   cd spike_nn
@@ -23,7 +23,7 @@ from snntorch import functional as SF
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_ANALYZE_DIR
+from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_RESULTS_DIR
 from dataset.dvs_gesture_dataset import (
     get_dvs_gesture_dataloaders,
     CLASS_NAMES,
@@ -32,6 +32,7 @@ from dataset.dvs_gesture_dataset import (
 )
 from model.dvs_gesture_spiking_net import DVSGestureSpikingNet
 from utils.quantize_utils import quantize_beta
+from utils.dvsgesture.report_utils import write_dvs_gesture_report
 
 
 # ── 하이퍼파라미터 ─────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ def train():
 
     # ── 저장 경로 준비 ──────────────────────────────────────────────────────
     DVS_GESTURE_MODEL_WEIGHTS_DIR.mkdir(parents=True, exist_ok=True)
-    DVS_GESTURE_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    DVS_GESTURE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     best_model_path = DVS_GESTURE_MODEL_WEIGHTS_DIR / "best_dvs_gesture_snn.pth"
 
     # ── 학습 기록 리스트 ───────────────────────────────────────────────────
@@ -196,41 +197,29 @@ def train():
         })
 
     # ── 결과 저장 및 요약 리포트 작성 ──────────────────────────────────────────
-    # 1. train_history.csv 저장
-    csv_path = DVS_GESTURE_ANALYZE_DIR / "train_history.csv"
-    with open(csv_path, mode="w", encoding="utf-8") as f:
-        f.write("epoch,train_loss,train_acc,test_loss,test_acc\n")
-        for h in history:
-            f.write(f"{h['epoch']},{h['train_loss']:.6f},{h['train_acc']:.2f},{h['test_loss']:.6f},{h['test_acc']:.2f}\n")
-
-    # 2. report.txt 저장 (이어붙이기 추가 기록 모드 유지)
-    report_path = DVS_GESTURE_ANALYZE_DIR / "report.txt"
-    file_exists = report_path.exists()
-    
-    with open(report_path, mode="a", encoding="utf-8") as f:
-        if file_exists:
-            f.write("\n\n" + "="*80 + "\n\n")
-        f.write("============================================================\n")
-        f.write(" DVS Gesture SNN 학습 요약 리포트 (원래 단일 분할 파이프라인)\n")
-        f.write("============================================================\n")
-        f.write(f"학습 일시: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        f.write(f"최고 Test 정확도 (Best Acc): {best_acc:.2f}%\n")
-        f.write(f"최종 에포크: {NUM_EPOCHS}\n")
-        f.write("\n[하이퍼파라미터]\n")
-        f.write(f"- Batch Size: {BATCH_SIZE}\n")
-        f.write(f"- Epochs: {NUM_EPOCHS}\n")
-        f.write(f"- Timesteps (Steps): {NUM_STEPS}\n")
-        f.write(f"- Learning Rate: {LEARNING_RATE} (Fixed)\n")
-        f.write(f"- Beta (Decay rate): {BETA}\n")
-        f.write(f"- Spatial Factor: {SPATIAL_FACTOR}\n")
-        f.write(f"- Input Size: {INPUT_H}x{INPUT_W}\n")
-        f.write("============================================================\n")
+    fc_in_features = 128 * (INPUT_H // 8) * (INPUT_W // 8)
+    report_path, csv_path_ts = write_dvs_gesture_report(
+        results_dir=DVS_GESTURE_RESULTS_DIR,
+        history=history,
+        best_acc=best_acc,
+        num_epochs=NUM_EPOCHS,
+        total_params=total_params,
+        fc_in_features=fc_in_features,
+        beta=BETA,
+        batch_size=BATCH_SIZE,
+        num_steps=NUM_STEPS,
+        learning_rate=LEARNING_RATE,
+        spatial_factor=SPATIAL_FACTOR,
+        input_h=INPUT_H,
+        input_w=INPUT_W,
+    )
 
     print(f"\n{'='*60}")
     print(f" 학습 완료!")
     print(f" Best Test Acc: {best_acc:.2f}%")
     print(f" 모델 저장 위치: {best_model_path}")
-    print(f" 로그 저장 위치: {DVS_GESTURE_ANALYZE_DIR}")
+    print(f" 요약 리포트 저장 위치: {report_path}")
+    print(f" 학습 로그 저장 위치: {csv_path_ts}")
     print(f"{'='*60}")
 
 

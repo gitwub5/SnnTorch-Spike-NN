@@ -23,7 +23,7 @@ import matplotlib.gridspec as gridspec
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import NMNIST_MODEL_WEIGHTS_DIR, NMNIST_ANALYZE_DIR
+from config import NMNIST_MODEL_WEIGHTS_DIR, NMNIST_RESULTS_DIR
 from dataset.nmnist_dataset import get_nmnist_dataloaders, CLASS_NAMES, NUM_CLASSES, N_TIME_BINS, SENSOR_SIZE
 from model.nmnist_spiking_net import NMNISTSpikingNet
 
@@ -143,7 +143,7 @@ def plot_inference_grid(samples, save_path):
 
 
 def main():
-    NMNIST_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    NMNIST_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
               torch.device("cuda") if torch.cuda.is_available()           else
@@ -194,8 +194,8 @@ def main():
         spk_rec = spk_rec_batch[:, i, :]       # [T, 10]
         samples.append((frames, spk_rec, true_str, pred_str))
 
-    plot_inference_grid(samples, NMNIST_ANALYZE_DIR / "inference_results.png")
-    print(f"\n분석 결과 저장 위치: {NMNIST_ANALYZE_DIR}")
+    plot_inference_grid(samples, NMNIST_RESULTS_DIR / "inference_results.png")
+    print(f"\n분석 결과 저장 위치: {NMNIST_RESULTS_DIR}")
 
 
 if __name__ == "__main__":

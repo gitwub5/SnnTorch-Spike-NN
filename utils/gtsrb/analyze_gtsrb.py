@@ -6,7 +6,7 @@ GTSRB SNN 학습 결과 분석 스크립트.
   2. 혼동 행렬 (Confusion Matrix, 43개 클래스)
   3. 레이어별 가중치 통계 요약 (mean, std, max)
 
-결과는 analyze/gtsrb/ 에 저장됩니다.
+결과는 results/gtsrb/ 에 저장됩니다.
 
 사용법:
   cd spike_nn
@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import GTSRB_MODEL_WEIGHTS_DIR, GTSRB_ANALYZE_DIR
+from config import GTSRB_MODEL_WEIGHTS_DIR, GTSRB_RESULTS_DIR
 from dataset.gtsrb_dataset import get_gtsrb_kfold_loaders
 from model.gtsrb_spiking_net import GTSRBSpikingNet
 
@@ -140,7 +140,7 @@ def plot_confusion_matrix(net, test_loader, device, save_path):
 
 # ── main ───────────────────────────────────────────────────────────────────────
 def main():
-    GTSRB_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    GTSRB_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
               torch.device("cuda") if torch.cuda.is_available()           else
@@ -153,10 +153,10 @@ def main():
     # Fold 0의 데이터 로더를 이용해 테스트 로더 로드
     _, _, test_loader = get_gtsrb_kfold_loaders(kfold_index=0, batch_size=128)
 
-    plot_weight_histograms(net, GTSRB_ANALYZE_DIR / "weight_histograms.png")
-    plot_confusion_matrix(net, test_loader, device, GTSRB_ANALYZE_DIR / "confusion_matrix.png")
+    plot_weight_histograms(net, GTSRB_RESULTS_DIR / "weight_histograms.png")
+    plot_confusion_matrix(net, test_loader, device, GTSRB_RESULTS_DIR / "confusion_matrix.png")
 
-    print(f"\n분석 결과 저장 위치: {GTSRB_ANALYZE_DIR}")
+    print(f"\n분석 결과 저장 위치: {GTSRB_RESULTS_DIR}")
 
 
 if __name__ == "__main__":

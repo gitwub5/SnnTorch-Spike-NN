@@ -6,7 +6,7 @@ DVS Gesture SNN 학습 결과 분석 스크립트.
   2. 혼동 행렬 (Confusion Matrix, 11가지 클래스 분류 정확도)
   3. 레이어별 가중치 기초 통계량 요약 출력 (Shape, Mean, Std, Min, Max)
 
-결과물은 analyze/dvsgesture/ 에 저장됩니다.
+결과물은 results/dvsgesture/ 에 저장됩니다.
 
 사용법:
   cd spike_nn
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_ANALYZE_DIR
+from config import DVS_GESTURE_MODEL_WEIGHTS_DIR, DVS_GESTURE_RESULTS_DIR
 from dataset.dvs_gesture_dataset import (
     get_dvs_gesture_dataloaders,
     CLASS_NAMES,
@@ -164,7 +164,7 @@ def plot_confusion_matrix(net, test_loader, device, save_path):
 
 
 def main():
-    DVS_GESTURE_ANALYZE_DIR.mkdir(parents=True, exist_ok=True)
+    DVS_GESTURE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     device = (torch.device("mps")  if torch.backends.mps.is_available()  else
               torch.device("cuda") if torch.cuda.is_available()           else
@@ -186,12 +186,12 @@ def main():
     )
 
     # 2. 가중치 분포 시각화
-    plot_weight_histograms(net, DVS_GESTURE_ANALYZE_DIR / "weight_histograms.png")
+    plot_weight_histograms(net, DVS_GESTURE_RESULTS_DIR / "weight_histograms.png")
     
     # 3. 오차 행렬 시각화
-    plot_confusion_matrix(net, test_loader, device, DVS_GESTURE_ANALYZE_DIR / "confusion_matrix.png")
+    plot_confusion_matrix(net, test_loader, device, DVS_GESTURE_RESULTS_DIR / "confusion_matrix.png")
 
-    print(f"\n모든 분석 이미지와 결과는 {DVS_GESTURE_ANALYZE_DIR} 에 성공적으로 저장되었습니다.")
+    print(f"\n모든 분석 이미지와 결과는 {DVS_GESTURE_RESULTS_DIR} 에 성공적으로 저장되었습니다.")
 
 
 if __name__ == "__main__":
